@@ -215,12 +215,17 @@ function render(now) {
     if (t.gone && t.a < .03) { tracks.delete(id); continue; }
     list.push(t);
   }
-  list.sort((a, b) => (a.o.priority || 0) - (b.o.priority || 0));
   for (const t of list) {
     let [x, y, w, h] = t.b; x = ox + x * s; y = oy + y * s; w *= s; h *= s;
     if (mir) x = W - x - w;
-    drawFrame(t, x, y, w, h, now);
+    t.sc = [x, y, w, h];
   }
+  // Étiquettes : les plus prioritaires choisissent leur place d'abord, les autres évitent les chevauchements
+  placed.length = 0;
+  list.sort((a, b) => (b.o.priority || 0) - (a.o.priority || 0) || (b.o.score || 0) - (a.o.score || 0));
+  for (const t of list) t.lab = placeLabel(t);
+  list.sort((a, b) => (a.o.priority || 0) - (b.o.priority || 0));
+  for (const t of list) drawFrame(t, t.sc[0], t.sc[1], t.sc[2], t.sc[3], now);
 }
 const css = n => getComputedStyle(root).getPropertyValue(n).trim();
 let palette = null, palTheme = "";
@@ -228,6 +233,30 @@ function pal() {
   const key = root.dataset.theme + matchMedia("(prefers-color-scheme: light)").matches;
   if (!palette || key !== palTheme) { palTheme = key; palette = { acc: css("--accent") || "#ffc400" }; }
   return palette;
+}
+const placed = [];
+function labelSize(t) {
+  const o = t.o, p = o.priority | 0, big = prefs.big ? 1.2 : 1;
+  const name = (o.fr && o.fr.s) || o.en || "objet", extra = o.near && p >= 2 ? "PROCHE" : "";
+  const fs = Math.round((p >= 3 ? 18 : p === 2 ? 16 : 14) * big);
+  ctx.font = `800 ${fs}px "Atkinson Hyperlegible Next", system-ui, sans-serif`;
+  let wd = ctx.measureText(name).width + 18;
+  if (extra) { ctx.font = `700 ${Math.round(fs * .72)}px "Atkinson Hyperlegible Mono", monospace`; wd += ctx.measureText(extra).width + 10; }
+  return [wd, fs + 12];
+}
+function placeLabel(t) {
+  const [x, y, w, h] = t.sc, p = t.o.priority | 0, [pw, ph] = labelSize(t), W = c.clientWidth;
+  const floor = (subBox.getBoundingClientRect().top || c.clientHeight) - ph - 6;
+  const lx0 = Math.max(4, Math.min(x, W - pw - 4));
+  const cands = [[lx0, y - ph - 3], [lx0, y + 4], [lx0, y + ph + 8], [lx0, y + h - ph - 4], [Math.max(4, Math.min(x + w - pw, W - pw - 4)), y + 4]];
+  for (let [lx, ly] of cands) {
+    if (ly < 60) continue;
+    if (ly > floor) ly = floor;
+    if (ly < 60) continue;
+    const r = [lx - 2, ly - 2, pw + 4, ph + 4];
+    if (!placed.some(q => r[0] < q[0] + q[2] && q[0] < r[0] + r[2] && r[1] < q[1] + q[3] && q[1] < r[1] + r[3])) { placed.push(r); return [lx, ly]; }
+  }
+  return null; // pas de place : le cadre reste, l'étiquette est omise (la voix et « Décrire » la donnent)
 }
 function drawFrame(t, x, y, w, h, now) {
   const o = t.o, p = o.priority | 0, P = pal(), big = prefs.big ? 1.2 : 1;
@@ -258,11 +287,9 @@ function drawFrame(t, x, y, w, h, now) {
   const tw = ctx.measureText(txt).width;
   ctx.font = `700 ${Math.round(fs * .72)}px "Atkinson Hyperlegible Mono", monospace`;
   const ew = extra ? ctx.measureText(extra.toUpperCase()).width + 10 : 0;
-  const ph = fs + 12, pw = tw + ew + 18, W = c.clientWidth;
-  let lx = Math.max(4, Math.min(X, W - pw - 4)), ly = Y - ph - 3;
-  const floor = (subBox.getBoundingClientRect().top || c.clientHeight) - ph - 6;
-  if (ly < 60) ly = Y + 4;
-  if (ly > floor) ly = Math.max(60, Math.min(ly, floor));
+  const ph = fs + 12, pw = tw + ew + 18;
+  if (!t.lab) { ctx.restore(); return; }
+  const lx = t.lab[0], ly = t.lab[1];
   ctx.fillStyle = p >= 3 ? P.acc : "rgba(18,16,12,.86)";
   rr(lx, ly, pw, ph, 6); ctx.fill();
   ctx.fillStyle = p >= 3 ? "#12100c" : p === 2 ? P.acc : "#f3ede0";
