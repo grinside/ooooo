@@ -239,9 +239,9 @@ function labelSize(t) {
   const o = t.o, p = o.priority | 0, big = prefs.big ? 1.2 : 1;
   const name = (o.fr && o.fr.s) || o.en || "objet", extra = o.near && p >= 2 ? "PROCHE" : "";
   const fs = Math.round((p >= 3 ? 18 : p === 2 ? 16 : 14) * big);
-  ctx.font = `800 ${fs}px "Atkinson Hyperlegible Next", system-ui, sans-serif`;
+  ctx.font = `500 ${fs}px "Atkinson Hyperlegible Next", system-ui, sans-serif`;
   let wd = ctx.measureText(name).width + 18;
-  if (extra) { ctx.font = `700 ${Math.round(fs * .72)}px "Atkinson Hyperlegible Mono", monospace`; wd += ctx.measureText(extra).width + 10; }
+  if (extra) { ctx.font = `400 ${Math.round(fs * .72)}px "Atkinson Hyperlegible Mono", monospace`; wd += ctx.measureText(extra).width + 10; }
   return [wd, fs + 12];
 }
 function placeLabel(t) {
@@ -262,7 +262,7 @@ function drawFrame(t, x, y, w, h, now) {
   const o = t.o, p = o.priority | 0, P = pal(), big = prefs.big ? 1.2 : 1;
   const age = Math.min(1, (now - t.born) / 520), e = RM.matches ? 1 : 1 - Math.pow(1 - age, 3);
   const off = (1 - e) * 18, alpha = t.a * (RM.matches ? 1 : .25 + .75 * e);
-  const lw = p >= 3 ? 4 : p === 2 ? 3 : 2, col = p >= 2 ? P.acc : "#f3ede0";
+  const lw = p >= 3 ? 2.25 : p === 2 ? 1.6 : 1.1, col = p >= 2 ? P.acc : "#f3ede0";
   const L = Math.max(10, Math.min(p >= 3 ? 30 : 22, w / 3, h / 3));
   ctx.save(); ctx.globalAlpha = alpha; ctx.lineCap = "square"; ctx.lineJoin = "miter";
   const X = x - off, Y = y - off, Wd = w + off * 2, Ht = h + off * 2;
@@ -274,18 +274,18 @@ function drawFrame(t, x, y, w, h, now) {
     ctx.moveTo(X + L, Y + Ht); ctx.lineTo(X, Y + Ht); ctx.lineTo(X, Y + Ht - L);
   };
   // halo sombre pour rester lisible sur une image claire
-  corners(); ctx.strokeStyle = "rgba(10,8,5,.55)"; ctx.lineWidth = lw + 3; ctx.stroke();
+  corners(); ctx.strokeStyle = "rgba(10,8,5,.55)"; ctx.lineWidth = lw + 1.6; ctx.stroke();
   ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.stroke();
-  if (p >= 3) { ctx.setLineDash([2, 6]); ctx.lineWidth = 1.5; ctx.strokeRect(X, Y, Wd, Ht); ctx.setLineDash([]); }
+  if (p >= 3) { ctx.setLineDash([1, 5]); ctx.lineWidth = 1; ctx.strokeRect(X, Y, Wd, Ht); ctx.setLineDash([]); }
   // onde d'apparition
-  if (age < 1 && !RM.matches) { const g = age * 26; ctx.globalAlpha = t.a * (1 - age) * .9; ctx.strokeStyle = P.acc; ctx.lineWidth = 2; ctx.strokeRect(x - g, y - g, w + g * 2, h + g * 2); ctx.globalAlpha = alpha; }
+  if (age < 1 && !RM.matches) { const g = age * 26; ctx.globalAlpha = t.a * (1 - age) * .9; ctx.strokeStyle = P.acc; ctx.lineWidth = 1; ctx.strokeRect(x - g, y - g, w + g * 2, h + g * 2); ctx.globalAlpha = alpha; }
   // étiquette
   const name = (o.fr && o.fr.s) || o.en || "objet";
   const txt = name.charAt(0).toUpperCase() + name.slice(1), extra = o.near && p >= 2 ? "proche" : "";
   const fs = Math.round((p >= 3 ? 18 : p === 2 ? 16 : 14) * big);
-  ctx.font = `800 ${fs}px "Atkinson Hyperlegible Next", system-ui, sans-serif`;
+  ctx.font = `500 ${fs}px "Atkinson Hyperlegible Next", system-ui, sans-serif`;
   const tw = ctx.measureText(txt).width;
-  ctx.font = `700 ${Math.round(fs * .72)}px "Atkinson Hyperlegible Mono", monospace`;
+  ctx.font = `400 ${Math.round(fs * .72)}px "Atkinson Hyperlegible Mono", monospace`;
   const ew = extra ? ctx.measureText(extra.toUpperCase()).width + 10 : 0;
   const ph = fs + 12, pw = tw + ew + 18;
   if (!t.lab) { ctx.restore(); return; }
@@ -294,9 +294,9 @@ function drawFrame(t, x, y, w, h, now) {
   rr(lx, ly, pw, ph, 6); ctx.fill();
   ctx.fillStyle = p >= 3 ? "#12100c" : p === 2 ? P.acc : "#f3ede0";
   ctx.textBaseline = "middle";
-  ctx.font = `800 ${fs}px "Atkinson Hyperlegible Next", system-ui, sans-serif`;
+  ctx.font = `500 ${fs}px "Atkinson Hyperlegible Next", system-ui, sans-serif`;
   ctx.fillText(txt, lx + 9, ly + ph / 2 + 1);
-  if (extra) { ctx.font = `700 ${Math.round(fs * .72)}px "Atkinson Hyperlegible Mono", monospace`; ctx.globalAlpha = alpha * .85; ctx.fillText(extra.toUpperCase(), lx + 9 + tw + 10, ly + ph / 2 + 1); }
+  if (extra) { ctx.font = `400 ${Math.round(fs * .72)}px "Atkinson Hyperlegible Mono", monospace`; ctx.globalAlpha = alpha * .85; ctx.fillText(extra.toUpperCase(), lx + 9 + tw + 10, ly + ph / 2 + 1); }
   ctx.restore();
 }
 function rr(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
